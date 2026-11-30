@@ -9,6 +9,33 @@
         <local:BoolToVisibility x:Key="Visible" />
         <local:BoolToVisibility x:Key="Hidden" Invert="True" />
         <local:InvertBool x:Key="Not" />
+        <Style x:Key="PaneButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Bg" Margin="4,1" CornerRadius="4" Background="Transparent" />
+                            <ContentPresenter Margin="16,9,12,9" VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                                <Setter TargetName="Bg" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{x:Static local:MainWindow.NewCommand}" />
@@ -27,33 +54,64 @@
 
         <!-- ================= navigation ================= -->
         <!-- collapsible like aestoys: the menu button shrinks the pane to its icons (tooltips show the names) -->
-        <Grid x:Name="Pane" Grid.Column="0" Width="240" Margin="8,12,4,12" ClipToBounds="True">
+        <Grid x:Name="Pane" Grid.Column="0" Width="240" Margin="4,12,4,12" ClipToBounds="True" UseLayoutRounding="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+            <!-- Every row puts its icon 16px from the pane edge, so collapsed (48px) the icons are centred
+                 under the menu button. Rows look like aestoys' navigation: subtle rounded highlight,
+                 an accent bar on the selected row. -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Button x:Name="PaneToggle" Style="{StaticResource ToolButton}" Margin="0" Padding="10,8" Click="PaneToggle_Click"
+                <Button x:Name="PaneToggle" Style="{StaticResource PaneButton}" Click="PaneToggle_Click"
                         ToolTip="Collapse menu" AutomationProperties.Name="Toggle menu">
                     <TextBlock Text="&#xE700;" Style="{StaticResource Icon}" />
                 </Button>
-                <StackPanel Orientation="Horizontal" Margin="6,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                <StackPanel Orientation="Horizontal" Margin="4,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
                     <Image Source="pack://application:,,,/Assets/HotkeyP.ico" Width="24" Height="24" Margin="0,0,10,0" />
                     <TextBlock Text="HotkeyP" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
             </StackPanel>
 
-            <ListBox x:Name="Nav" Grid.Row="1" BorderThickness="0" Background="Transparent"
+            <ListBox x:Name="Nav" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="0"
                      SelectionChanged="Nav_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Style TargetType="ListBoxItem">
                         <Setter Property="IsEnabled" Value="{Binding IsSelectable}" />
-                        <Setter Property="Padding" Value="10,5" />
-                        <Setter Property="Margin" Value="0,0" />
+                        <Setter Property="Padding" Value="16,9,12,9" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                         <Setter Property="ToolTip" Value="{Binding Name}" />
                         <Setter Property="ToolTipService.IsEnabled" Value="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Grid Background="Transparent">
+                                        <Border x:Name="Bg" Margin="4,1" CornerRadius="4" Background="Transparent" />
+                                        <Border x:Name="Bar" Width="3" Height="16" CornerRadius="1.5" Margin="4,0,0,0"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="Bg" Property="Background" Value="Transparent" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
@@ -63,14 +121,14 @@
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" FontWeight="SemiBold"
                                            Margin="0,6,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
                                 <!-- collapsed: a section header becomes a divider line -->
-                                <Border Height="1" Margin="0,6,0,2" Background="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                <Border Height="1" Margin="-8,6,-4,0" Background="{DynamicResource DividerStrokeColorDefaultBrush}"
                                         Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Hidden}}" />
                             </Grid>
                             <DockPanel Visibility="{Binding IsHeader, Converter={StaticResource Hidden}}">
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Icon}" Margin="0,0,12,0" />
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Icon}" />
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,4,0"
                                            Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
-                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
                             </DockPanel>
                         </Grid>
                     </DataTemplate>
@@ -78,18 +136,18 @@
             </ListBox>
 
             <StackPanel Grid.Row="2" Margin="0,8,0,0">
-                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="AddCategory_Click"
+                <Button Style="{StaticResource PaneButton}" HorizontalAlignment="Stretch" Click="AddCategory_Click"
                         ToolTip="New category" ToolTipService.IsEnabled="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,12,0" />
-                        <TextBlock Text="New category" />
+                        <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" />
+                        <TextBlock Text="New category" Margin="12,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="Settings_Click"
+                <Button Style="{StaticResource PaneButton}" HorizontalAlignment="Stretch" Click="Settings_Click"
                         ToolTip="Settings" ToolTipService.IsEnabled="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Margin="0,0,12,0" />
-                        <TextBlock Text="Settings" />
+                        <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" />
+                        <TextBlock Text="Settings" Margin="12,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

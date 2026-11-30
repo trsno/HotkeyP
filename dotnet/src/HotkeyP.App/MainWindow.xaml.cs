@@ -60,6 +60,8 @@ public partial class MainWindow : Window
     {
         IsPaneOpen = open;
         PaneToggle.ToolTip = open ? "Collapse menu" : "Expand menu";
+        // the scroll bar would take half of the narrow pane and cut the icons; the wheel still scrolls
+        ScrollViewer.SetVerticalScrollBarVisibility(Nav, open ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden);
         double to = open ? PaneOpenWidth : PaneCompactWidth;
         if (!animate || !SystemParameters.ClientAreaAnimation)
         {
