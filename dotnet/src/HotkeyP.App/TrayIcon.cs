@@ -76,7 +76,10 @@ sealed class TrayIcon : IDisposable
         }
         menu.Items.Add(new Forms.ToolStripSeparator());
         // a checked item with an icon is a switch and shows the "On" badge
-        var enabled = Item("Hotkeys enabled", TrayMenuStyle.Keyboard, () => app.HotkeysEnabled = !app.HotkeysEnabled);
+        // CheckOnClick: clicking flips the badge and the menu stays open
+        Forms.ToolStripMenuItem enabled = null!;
+        enabled = Item("Hotkeys enabled", TrayMenuStyle.Keyboard, () => app.HotkeysEnabled = enabled.Checked);
+        enabled.CheckOnClick = true;
         enabled.Checked = app.HotkeysEnabled;
         menu.Items.Add(enabled);
         menu.Items.Add(new Forms.ToolStripSeparator());
