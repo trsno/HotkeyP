@@ -8,6 +8,7 @@
     <Window.Resources>
         <local:BoolToVisibility x:Key="Visible" />
         <local:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <local:InvertBool x:Key="Not" />
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{x:Static local:MainWindow.NewCommand}" />
@@ -20,20 +21,27 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ================= navigation ================= -->
-        <Grid Grid.Column="0" Margin="8,12,4,12">
+        <!-- collapsible like aestoys: the menu button shrinks the pane to its icons (tooltips show the names) -->
+        <Grid x:Name="Pane" Grid.Column="0" Width="240" Margin="8,12,4,12" ClipToBounds="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <StackPanel Orientation="Horizontal" Margin="12,4,0,16">
-                <Image Source="pack://application:,,,/Assets/HotkeyP.ico" Width="24" Height="24" Margin="0,0,10,0" />
-                <TextBlock Text="HotkeyP" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Button x:Name="PaneToggle" Style="{StaticResource ToolButton}" Margin="0" Padding="10,8" Click="PaneToggle_Click"
+                        ToolTip="Collapse menu" AutomationProperties.Name="Toggle menu">
+                    <TextBlock Text="&#xE700;" Style="{StaticResource Icon}" />
+                </Button>
+                <StackPanel Orientation="Horizontal" Margin="6,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                    <Image Source="pack://application:,,,/Assets/HotkeyP.ico" Width="24" Height="24" Margin="0,0,10,0" />
+                    <TextBlock Text="HotkeyP" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
             </StackPanel>
 
             <ListBox x:Name="Nav" Grid.Row="1" BorderThickness="0" Background="Transparent"
@@ -44,16 +52,24 @@
                         <Setter Property="Padding" Value="10,5" />
                         <Setter Property="Margin" Value="0,0" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="ToolTip" Value="{Binding Name}" />
+                        <Setter Property="ToolTipService.IsEnabled" Value="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}" />
                     </Style>
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="local:NavItem">
                         <Grid>
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" FontWeight="SemiBold"
-                                       Margin="0,6,0,0" Visibility="{Binding IsHeader, Converter={StaticResource Visible}}" />
+                            <Grid Visibility="{Binding IsHeader, Converter={StaticResource Visible}}">
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                           Margin="0,6,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
+                                <!-- collapsed: a section header becomes a divider line -->
+                                <Border Height="1" Margin="0,6,0,2" Background="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                        Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Hidden}}" />
+                            </Grid>
                             <DockPanel Visibility="{Binding IsHeader, Converter={StaticResource Hidden}}">
                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Icon}" Margin="0,0,12,0" />
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,4,0" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,4,0"
+                                           Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}" />
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </DockPanel>
                         </Grid>
@@ -62,13 +78,15 @@
             </ListBox>
 
             <StackPanel Grid.Row="2" Margin="0,8,0,0">
-                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="AddCategory_Click">
+                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="AddCategory_Click"
+                        ToolTip="New category" ToolTipService.IsEnabled="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" Margin="0,0,12,0" />
                         <TextBlock Text="New category" />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="Settings_Click">
+                <Button Style="{StaticResource ToolButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="Settings_Click"
+                        ToolTip="Settings" ToolTipService.IsEnabled="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Not}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Margin="0,0,12,0" />
                         <TextBlock Text="Settings" />

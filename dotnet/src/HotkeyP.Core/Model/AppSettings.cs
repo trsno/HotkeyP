@@ -21,6 +21,8 @@ public sealed class AppSettings
     /// Button ids as in MouseButton: 0 left, 1 right, 4 middle, 5 X1, 6 X2.</summary>
     public List<int> NotDelayedButtons { get; set; } = [0];
     public ThemeChoice Theme { get; set; } = ThemeChoice.System;
+    /// <summary>Navigation pane expanded (false: icons only).</summary>
+    public bool NavPaneOpen { get; set; } = true;
     public double WindowWidth { get; set; } = 960;
     public double WindowHeight { get; set; } = 620;
     public double? WindowLeft { get; set; }

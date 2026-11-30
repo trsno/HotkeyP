@@ -147,6 +147,12 @@ static class FileIcons
     }
 }
 
+public sealed class InvertBool : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
+}
+
 public sealed class BoolToVisibility : IValueConverter
 {
     public bool Invert { get; set; }

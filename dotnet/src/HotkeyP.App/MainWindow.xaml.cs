@@ -34,8 +34,43 @@ public partial class MainWindow : Window
         app.Changed += Reload;
         Closed += (_, _) => app.Changed -= Reload;
         Drop += OnDrop;
+        SetPane(s.NavPaneOpen, animate: false);
         Reload();
         Nav.SelectedIndex = 0;
+    }
+
+    // ------------------------------------------------------------------ collapsible navigation pane
+
+    public static readonly DependencyProperty IsPaneOpenProperty =
+        DependencyProperty.Register(nameof(IsPaneOpen), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
+
+    /// <summary>False: the pane shows only icons, as aestoys' navigation pane does.</summary>
+    public bool IsPaneOpen { get => (bool)GetValue(IsPaneOpenProperty); set => SetValue(IsPaneOpenProperty, value); }
+
+    const double PaneOpenWidth = 240, PaneCompactWidth = 48;
+
+    void PaneToggle_Click(object sender, RoutedEventArgs e)
+    {
+        SetPane(!IsPaneOpen, animate: true);
+        app.Settings.NavPaneOpen = IsPaneOpen;
+        app.Settings.Save();
+    }
+
+    void SetPane(bool open, bool animate)
+    {
+        IsPaneOpen = open;
+        PaneToggle.ToolTip = open ? "Collapse menu" : "Expand menu";
+        double to = open ? PaneOpenWidth : PaneCompactWidth;
+        if (!animate || !SystemParameters.ClientAreaAnimation)
+        {
+            Pane.BeginAnimation(WidthProperty, null);
+            Pane.Width = to;
+            return;
+        }
+        Pane.BeginAnimation(WidthProperty, new System.Windows.Media.Animation.DoubleAnimation(to, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+        });
     }
 
     static bool IsOnScreen(double l, double t) =>
