@@ -21,11 +21,15 @@ sealed class TrayIcon : IDisposable
         normal = LoadIcon();
         disabled = Tinted(normal, gray: true);
         active = Tinted(normal, gray: false);
-        icon = new Forms.NotifyIcon { Icon = normal, Text = "HotkeyP" };
+        // the same Windows 11 style menu as aestoys (a WinForms menu with a custom renderer)
+        var menu = new Forms.ContextMenuStrip();
+        FillMenu(menu);
+        menu.Opening += (_, _) => FillMenu(menu);
+        TrayMenuStyle.Apply(menu);
+        icon = new Forms.NotifyIcon { Icon = normal, Text = "HotkeyP", ContextMenuStrip = menu };
         icon.MouseUp += (_, e) =>
         {
             if (e.Button == Forms.MouseButtons.Left) app.ShowMainWindow();
-            else if (e.Button == Forms.MouseButtons.Right) ShowMenu();
         };
         highlightTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         highlightTimer.Tick += (_, _) => { highlightTimer.Stop(); Refresh(); };
@@ -50,67 +54,40 @@ sealed class TrayIcon : IDisposable
         highlightTimer.Start();
     }
 
-    internal void ShowMenu()
+    /// <summary>Fills the menu each time it opens, so tray hotkeys and the enabled state are current.</summary>
+    void FillMenu(Forms.ContextMenuStrip menu)
     {
-        var menu = new ContextMenu { MinWidth = 220 };
-        // every item draws its glyph itself, so icons and the checkmark share one column and no empty
-        // check/icon columns are reserved on the left
-        MenuItem Item(string text, string glyph, Action click, bool bold = false)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock
-            {
-                Text = glyph, Style = (Style)Application.Current.Resources["Icon"], FontSize = 16, Width = 20,
-                Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center,
-            });
-            row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal });
-            var mi = new MenuItem { Header = row, Padding = new Thickness(8, 0, 16, 0), MinHeight = 0, Height = 34 };
-            mi.Click += (_, _) => click();
-            return mi;
-        }
-        Separator Sep()
-        {
-            // a thin divider like the Windows 11 menus (the theme's separator adds a lot of empty space)
-            var line = new FrameworkElementFactory(typeof(Border));
-            line.SetValue(FrameworkElement.HeightProperty, 1.0);
-            line.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 4, 4, 4));
-            line.SetResourceReference(Border.BackgroundProperty, "DividerStrokeColorDefaultBrush");
-            return new Separator { Template = new ControlTemplate(typeof(Separator)) { VisualTree = line } };
-        }
+        foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToList()) old.Dispose();
+        menu.Items.Clear();
+        Forms.ToolStripMenuItem Item(string text, string glyph, Action click) =>
+            new Forms.ToolStripMenuItem(text, null, (_, _) => click()).Icon(glyph);
 
-        menu.Items.Add(Item("Open HotkeyP", "", app.ShowMainWindow, bold: true));
+        menu.Items.Add(Item("Open HotkeyP", TrayMenuStyle.Open, app.ShowMainWindow));
         var trayHotkeys = app.Document.Hotkeys.Where(h => h.TrayMenu).ToList();
         if (trayHotkeys.Count > 0)
         {
-            menu.Items.Add(Sep());
+            menu.Items.Add(new Forms.ToolStripSeparator());
             foreach (var hk in trayHotkeys)
             {
                 var h = hk;
-                menu.Items.Add(Item(CommandRunner.DisplayName(h), h.IsCommand ? "" : "", () => app.Runner.Post(() => app.Runner.Execute(h))));
+                menu.Items.Add(Item(CommandRunner.DisplayName(h), h.IsCommand ? TrayMenuStyle.Command : TrayMenuStyle.Program,
+                    () => app.Runner.Post(() => app.Runner.Execute(h))));
             }
         }
-        menu.Items.Add(Sep());
-        bool on = app.HotkeysEnabled;
-        // the checkmark sits in the icon column; an empty glyph keeps the text aligned when unchecked
-        menu.Items.Add(Item("Hotkeys enabled", on ? "" : "", () => app.HotkeysEnabled = !on));
-        menu.Items.Add(Sep());
-        menu.Items.Add(Item("Exit", "", app.Exit));
-
-        // a context menu needs a foreground window of ours to close properly when the user clicks elsewhere
-        var host = MenuHost;
-        host.Show();
-        WindowActivator.Bring(host);
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-        menu.Closed += (_, _) => host.Hide();
-        menu.IsOpen = true;
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        // a checked item with an icon is a switch and shows the "On" badge
+        var enabled = Item("Hotkeys enabled", TrayMenuStyle.Keyboard, () => app.HotkeysEnabled = !app.HotkeysEnabled);
+        enabled.Checked = app.HotkeysEnabled;
+        menu.Items.Add(enabled);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(Item("Exit", TrayMenuStyle.Exit, app.Exit));
     }
 
-    static Window? menuHost;
-    static Window MenuHost => menuHost ??= new Window
-    {
-        Width = 0, Height = 0, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = true,
-        AllowsTransparency = true, Background = System.Windows.Media.Brushes.Transparent, Left = -10000, Top = -10000,
-    };
+    /// <summary>Opens the tray menu at the pointer, the way a right click does.</summary>
+    internal void ShowMenu() => showMenu?.Invoke(icon, null);
+
+    static readonly System.Reflection.MethodInfo? showMenu =
+        typeof(Forms.NotifyIcon).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
     static Drawing.Icon LoadIcon()
     {
