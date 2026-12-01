@@ -12,7 +12,6 @@
         <Style x:Key="PaneButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -26,10 +25,6 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
-                                <Setter TargetName="Bg" Property="BorderThickness" Value="2" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -45,6 +40,30 @@
         <CommandBinding Command="{x:Static local:MainWindow.NewCommand}" Executed="New_Click" />
         <CommandBinding Command="{x:Static local:MainWindow.SearchCommand}" Executed="Search_Execute" />
     </Window.CommandBindings>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" GlassFrameThickness="-1" UseAeroCaptionButtons="True"
+                      ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}" />
+    </WindowChrome.WindowChrome>
+
+    <DockPanel x:Name="Root">
+    <!-- ================= title bar ================= -->
+    <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="40">
+        <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+            <Image Source="pack://application:,,,/Assets/HotkeyP.ico" Width="16" Height="16" Margin="0,0,14,0" />
+            <TextBlock Text="HotkeyP" FontSize="12" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </Grid>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -54,7 +73,7 @@
 
         <!-- ================= navigation ================= -->
         <!-- collapsible like aestoys: the menu button shrinks the pane to its icons (tooltips show the names) -->
-        <Grid x:Name="Pane" Grid.Column="0" Width="240" Margin="4,12,4,12" ClipToBounds="True" UseLayoutRounding="True">
+        <Grid x:Name="Pane" Grid.Column="0" Width="240" Margin="4,0,4,12" ClipToBounds="True" UseLayoutRounding="True">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -63,15 +82,11 @@
             <!-- Every row puts its icon 16px from the pane edge, so collapsed (48px) the icons are centred
                  under the menu button. Rows look like aestoys' navigation: subtle rounded highlight,
                  an accent bar on the selected row. -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <Button x:Name="PaneToggle" Style="{StaticResource PaneButton}" Click="PaneToggle_Click"
                         ToolTip="Collapse menu" AutomationProperties.Name="Toggle menu">
                     <TextBlock Text="&#xE700;" Style="{StaticResource Icon}" />
                 </Button>
-                <StackPanel Orientation="Horizontal" Margin="4,0,0,0" Visibility="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
-                    <Image Source="pack://application:,,,/Assets/HotkeyP.ico" Width="24" Height="24" Margin="0,0,10,0" />
-                    <TextBlock Text="HotkeyP" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                </StackPanel>
             </StackPanel>
 
             <ListBox x:Name="Nav" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="0"
@@ -154,7 +169,7 @@
         </Grid>
 
         <!-- ================= content ================= -->
-        <Border Grid.Column="1" Margin="4,8,8,8" CornerRadius="8"
+        <Border Grid.Column="1" Margin="4,0,8,8" CornerRadius="8"
                 Background="{DynamicResource LayerFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <Grid Margin="20,16,20,12">
@@ -312,4 +327,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

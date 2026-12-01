@@ -39,6 +39,11 @@ public partial class MainWindow : Window
         Nav.SelectedIndex = 0;
     }
 
+    double PaddedBorder => GetSystemMetrics(92) / System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;   // SM_CXPADDEDBORDER, in pixels
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern int GetSystemMetrics(int index);
+
     // ------------------------------------------------------------------ collapsible navigation pane
 
     public static readonly DependencyProperty IsPaneOpenProperty =
@@ -97,6 +102,12 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
+        // the title bar is drawn by the app (WindowChrome); maximized, Windows pushes the window's frame
+        // off the screen edges, so keep the content inside the visible area
+        var f = SystemParameters.WindowResizeBorderThickness;
+        Root.Margin = WindowState == WindowState.Maximized
+            ? new Thickness(f.Left + PaddedBorder, f.Top + PaddedBorder, f.Right + PaddedBorder, f.Bottom + PaddedBorder)
+            : new Thickness(0);
         if (WindowState == WindowState.Minimized && app.Settings.MinimizeToTray && app.Settings.ShowTrayIcon)
             Dispatcher.BeginInvoke(Close);
     }
