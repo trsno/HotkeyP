@@ -99,6 +99,43 @@ public partial class MainWindow : Window
         if (!app.IsExiting && !(s.CloseToTray && s.ShowTrayIcon)) app.Exit();
     }
 
+    // ------------------------------------------------------------------ title bar colours
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        PaintFrame();
+        // the theme (light/dark, or the system's) swaps the background brush; follow it
+        var background = DependencyPropertyDescriptor.FromProperty(BackgroundProperty, typeof(Window));
+        EventHandler repaint = (_, _) => PaintFrame();
+        background.AddValueChanged(this, repaint);
+        Closed += (_, _) => background.RemoveValueChanged(this, repaint);
+    }
+
+    /// <summary>
+    /// With "Show accent colour on title bars and window borders" Windows paints the caption strip and the
+    /// border of the window in the accent colour, even though the title bar is drawn by the app. aestoys'
+    /// title bar is the window's own colour with a grey border; do the same.
+    /// </summary>
+    void PaintFrame()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var bg = (Background as System.Windows.Media.SolidColorBrush)?.Color is { A: 255 } c ? c
+            : TryFindResource("SolidBackgroundFillColorBase") is System.Windows.Media.Color r ? r
+            : System.Windows.Media.Color.FromRgb(32, 32, 32);
+        bool dark = bg.R + bg.G + bg.B < 384;
+        int caption = bg.R | bg.G << 8 | bg.B << 16;   // COLORREF
+        int border = dark ? 0x00404040 : 0x00D0D0D0;
+        int darkMode = dark ? 1 : 0;
+        DwmSetWindowAttribute(hwnd, 20, ref darkMode, 4);   // DWMWA_USE_IMMERSIVE_DARK_MODE (caption button glyphs)
+        DwmSetWindowAttribute(hwnd, 35, ref caption, 4);    // DWMWA_CAPTION_COLOR
+        DwmSetWindowAttribute(hwnd, 34, ref border, 4);     // DWMWA_BORDER_COLOR
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
